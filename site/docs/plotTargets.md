@@ -45,6 +45,10 @@ Which has a browser available...
 
 And we browse to the temporary file created in step one. On some linux distributions, this may not work. Consider using the websocket target instead.
 
+### Scala Native
+
+`desktopBrowser`, `tempHtmlFile` and `tempFileSpec` are also published for Scala Native, as `dedav4s_native0.5_3`. There is no `java.awt.Desktop` there, so the file is opened with `open` on macOS, `explorer.exe` on Windows and WSL, and `xdg-open` elsewhere. The built-in charts (`plotBarChart` and friends) fetch their base spec with the `curl` command, so it must be on the `PATH`. The notebook, websocket, SVG and PNG targets are JVM only.
+
 ## Websocket
 
 Start the server, in a seperate terminal. You can do this using coursier in one line.

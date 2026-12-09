@@ -14,6 +14,7 @@ import mill.scalalib.scalafmt.ScalafmtModule
 import mill.scalalib.publish.*
 import mill.scalajslib.*
 import mill.scalajslib.api.*
+import mill.scalanativelib.*
 import io.github.quafadas.millSite.*
 import mill.util.VcsVersion
 import mill.javalib.dependency.Format
@@ -43,6 +44,7 @@ object Config:
 
   val scalaVersion = "3.9.0"
   val scalaJSVersion = "1.22.0"
+  val scalaNativeVersion = "0.5.13"
 end Config
 
 trait Common extends ScalaModule with ScalafmtModule:
@@ -76,6 +78,10 @@ trait CommonJs extends Common with ScalaJSModule:
       mvn"org.scala-js:scalajs-junit-test-runtime_2.13:${Config.scalaJSVersion}".forceVersion()
     )
 end CommonJs
+
+trait CommonNative extends Common with ScalaNativeModule:
+  def scalaNativeVersion = Config.scalaNativeVersion
+end CommonNative
 
 trait PublishModule extends mill.scalalib.PublishModule:
   override def artifactName = "dedav4s"
