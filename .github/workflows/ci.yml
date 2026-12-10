@@ -30,7 +30,7 @@ jobs:
         os: [ubuntu-latest]
         scala: [3]
         java: [temurin@25]
-        project: [js, jvm]
+        project: [js, jvm, native]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@main
