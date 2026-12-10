@@ -20,11 +20,8 @@ private[viz] trait FileTargets:
   /** Opens `uri`, a file written by one of these targets, in the user's browser. */
   def openBrowserWindow(uri: java.net.URI): Unit
 
-  lazy val conf = org.ekrich.config.ConfigFactory.load()
-
-  lazy val outPath: Option[String] =
-    if conf.hasPath("dedavOutPath") then Some(conf.getString("dedavOutPath"))
-    else None
+  /** The directory plots are written to, from the `dedavOutPath` setting; the system temp directory when unset. */
+  def outPath: Option[String]
 
   def outPathRoot: Option[String] = outPath
 

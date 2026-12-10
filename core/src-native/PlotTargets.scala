@@ -2,6 +2,12 @@ package viz
 
 object PlotTargets extends SharedTargets with FileTargets:
 
+  /** sconfig cannot load configuration files on Scala Native, so `dedavOutPath` comes from a system property or an
+    * environment variable of that name.
+    */
+  lazy val outPath: Option[String] =
+    sys.props.get("dedavOutPath").orElse(sys.env.get("dedavOutPath")).map(_.trim).filter(_.nonEmpty)
+
   /** The command that opens `file` in the default browser, for an OS named as `os.name` names it. WSL is handled
     * separately, by [[openFromWsl]].
     */

@@ -47,7 +47,7 @@ And we browse to the temporary file created in step one. On some linux distribut
 
 ### Scala Native
 
-`desktopBrowser`, `tempHtmlFile` and `tempFileSpec` are also published for Scala Native, as `dedav4s_native0.5_3`. There is no `java.awt.Desktop` there, so the file is opened with `open` on macOS, `explorer.exe` on Windows and WSL, and `xdg-open` elsewhere. The built-in charts (`plotBarChart` and friends) fetch their base spec with the `curl` command, so it must be on the `PATH`. The notebook, websocket, SVG and PNG targets are JVM only.
+`desktopBrowser`, `tempHtmlFile` and `tempFileSpec` are also published for Scala Native, as `dedav4s_native0.5_3`. There is no `java.awt.Desktop` there, so the file is opened with `open` on macOS, `explorer.exe` on Windows and WSL, and `xdg-open` elsewhere. The built-in charts (`plotBarChart` and friends) fetch their base spec with the `curl` command, so it must be on the `PATH`. Configuration files are not read on Native: set the output directory with a `dedavOutPath` system property or environment variable. The notebook, websocket, SVG and PNG targets are JVM only.
 
 ## Websocket
 

@@ -11,6 +11,12 @@ implicit val ec: scala.concurrent.ExecutionContext = scala.concurrent.ExecutionC
 
 object PlotTargets extends SharedTargets with FileTargets:
 
+  lazy val conf = org.ekrich.config.ConfigFactory.load()
+
+  lazy val outPath: Option[String] =
+    if conf.hasPath("dedavOutPath") then Some(conf.getString("dedavOutPath"))
+    else None
+
   override def openBrowserWindow(uri: java.net.URI): Unit =
     println(s"opening browser window at $uri")
     if isWsl then openFromWsl(os.Path(java.nio.file.Paths.get(uri)))
