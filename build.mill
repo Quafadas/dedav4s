@@ -4,6 +4,12 @@
 //| - io.github.quafadas:millSite_mill1_3.8:0.0.56
 //| - com.goyeau::mill-scalafix::0.6.0
 //| - com.lihaoyi::mill-contrib-buildinfo:$MILL_VERSION
+//| bspScriptIgnore:
+//| - node_modules
+//| - .venv/
+//| - .claude/
+//| - .git/
+
 
 // mill mill.scalalib.scalafmt/scalafmt
 package build
@@ -35,9 +41,9 @@ object Config:
 
   val laminar = mvn"com.raquo::laminar::17.2.1"
 
-  val mdocVersion = "2.9.2"
+  val mdocVersion = "2.9.3"
 
-  val almondKernelApi = mvn"sh.almond::scala-kernel-api:0.15.0".exclude(("com.github.jupyter", "jvm-repr"))
+  val almondKernelApi = mvn"sh.almond::scala-kernel-api:0.16.0".exclude(("com.github.jupyter", "jvm-repr"))
   val graalJs = "25.0.5"
   val jsvg = "2.2.0"
 
