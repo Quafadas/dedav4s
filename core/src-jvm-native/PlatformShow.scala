@@ -1,7 +1,6 @@
 package viz
 
 import viz.vega.plots.SpecUrl
-import os.ResourcePath
 import NamedTuple.AnyNamedTuple
 import NamedTuple.NamedTuple
 import upickle.default.Writer
@@ -25,7 +24,8 @@ private[viz] trait PlatformPlot[T]:
   end extension
 end PlatformPlot
 
-object Plottable:
+/** Plots from the things a spec can come from. [[PlatformPlottable]] adds the sources only one platform has. */
+object Plottable extends PlatformPlottable:
 
   /** This assumes the string is a valid specification for your charting library and plots it on a hail mary
     */
@@ -134,25 +134,6 @@ object Plottable:
       given ChartLibrary = ChartLibrary.Vega
       ujson.read(plottable.buildWith(mods*).toString).plot(using plotTarget, ChartLibrary.Vega)
     end plotWith
-
-  end extension
-
-  // given pprp: PlatformPlot[ResourcePath] = new PlatformPlot[ResourcePath]:
-  extension (plottable: ResourcePath)(using plotTarget: LowPriorityPlotTarget, chartLibrary: ChartLibrary)
-    def plot(
-        mods: Seq[ujson.Value => Unit]
-    ): VizReturn =
-      val spec = os.read(plottable)
-      val modifiedSpec = ujson.read(spec).applyMods(mods)
-      plotTarget.show(modifiedSpec, chartLibrary)
-
-    end plot
-
-    def plot: VizReturn =
-      val spec = os.read(plottable)
-      plotTarget.show(ujson.read(spec), chartLibrary)
-
-    end plot
 
   end extension
 
