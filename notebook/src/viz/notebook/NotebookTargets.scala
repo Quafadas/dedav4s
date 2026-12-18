@@ -9,9 +9,10 @@ import viz.PlotTarget
 import viz.UnitTarget
 
 /** @param width
-  *   width of the static SVG, for ECharts plots and for Vega specs sized to their container
+  *   width of ECharts plots and of Vega and Vega-Lite specs sized to their container, both the static SVG and, for
+  *   Vega-Lite, the interactive plot
   * @param height
-  *   height of the static SVG, as for `width`
+  *   height, as for `width`
   * @param staticSvg
   *   publish an SVG alongside the interactive plot, which static viewers (GitHub, nbviewer) show
   * @param editorLink
@@ -55,10 +56,12 @@ object NotebookTargets:
     end show
 
   /** The outputs [[almond]] publishes for one plot, in order. */
-  def outputs(spec: ujson.Value, lib: ChartLibrary, options: NotebookOptions): Seq[DisplayData] =
+  def outputs(original: ujson.Value, lib: ChartLibrary, options: NotebookOptions): Seq[DisplayData] =
     lib match
       case ChartLibrary.Vega =>
-        val lite = StaticRenderer.isVegaLite(spec)
+        val lite = StaticRenderer.isVegaLite(original)
+        // A notebook output has no height of its own, so a container-sized interactive plot would collapse.
+        val spec = if lite then sizeContainers(original, options.width, options.height) else original
         val svg = staticSvg(options)(StaticRenderer.vegaSvg(spec, options.width, options.height))
         val plot = DisplayData.empty.withDetailedData(
           Seq(
@@ -71,14 +74,50 @@ object NotebookTargets:
         plot +: link
 
       case ChartLibrary.Echarts =>
-        val svg = staticSvg(options)(StaticRenderer.echartsSvg(spec, options.width, options.height))
+        val svg = staticSvg(options)(StaticRenderer.echartsSvg(original, options.width, options.height))
         Seq(
           DisplayData.empty.withDetailedData(
             svg.map(s => "image/svg+xml" -> DisplayData.Value.String(s)).toSeq ++ Seq(
-              "text/plain" -> DisplayData.Value.String(describe(spec, "ECharts"))
+              "text/plain" -> DisplayData.Value.String(describe(original, "ECharts"))
             )
           )
         )
+
+  /** Views whose sizes can be "container": the spec itself, and the views it composes. */
+  private val viewKeys = Seq("layer", "hconcat", "vconcat", "concat", "spec")
+
+  /** A copy of a Vega-Lite spec with every `"width": "container"` and `"height": "container"` set to `width` and
+    * `height`, so it renders at the size the static SVG has. Where the top level was container-sized, autosize is set
+    * to fit that dimension (unless the spec sets autosize itself), as "container" implies: the whole plot, not just its
+    * data area, takes that size.
+    */
+  def sizeContainers(spec: ujson.Value, width: Int, height: Int): ujson.Value =
+    def isContainer(view: ujson.Value, key: String) =
+      view.objOpt.flatMap(_.get(key)).exists(_.strOpt.contains("container"))
+
+    def size(view: ujson.Value): Unit =
+      view.objOpt.foreach { o =>
+        if isContainer(view, "width") then o("width") = width
+        end if
+        if isContainer(view, "height") then o("height") = height
+        end if
+        for key <- viewKeys; child <- o.get(key) do
+          child.arrOpt match
+            case Some(children) => children.foreach(size)
+            case None           => size(child)
+        end for
+      }
+
+    val sized = ujson.copy(spec)
+    val fitX = isContainer(spec, "width")
+    val fitY = isContainer(spec, "height")
+    size(sized)
+    if (fitX || fitY) && !sized.obj.contains("autosize") then
+      val fit = if fitX && fitY then "fit" else if fitX then "fit-x" else "fit-y"
+      sized("autosize") = ujson.Obj("type" -> fit, "contains" -> "padding")
+    end if
+    sized
+  end sizeContainers
 
   private def staticSvg(options: NotebookOptions)(render: => Either[String, String]): Option[String] =
     if !options.staticSvg then None
