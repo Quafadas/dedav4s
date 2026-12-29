@@ -4,6 +4,7 @@ import mill.*
 import mill.scalalib.*
 import mill.scalajslib.*
 import mill.scalajslib.api.*
+import mill.scalanativelib.*
 import build.Config
 
 object `package` extends Module:
@@ -24,7 +25,12 @@ object `package` extends Module:
       )
   end SharedTest
 
-  object jvm extends SharedModule with ScalaModule with build.PublishModule:
+  /** Sources shared by the JVM and Native platforms, which both have a file system and can start processes. */
+  trait JvmNativeSources extends PlatformScalaModule:
+    override def sourcesFolders = super.sourcesFolders :+ os.sub / "src-jvm-native"
+  end JvmNativeSources
+
+  object jvm extends SharedModule with JvmNativeSources with build.PublishModule:
     override def compileMvnDeps = super.compileMvnDeps() ++ Seq(
       Config.almondKernelApi
     )
@@ -47,6 +53,13 @@ object `package` extends Module:
     )
   end js
 
+  /** Opens plots in the desktop browser. The notebook, websocket and static targets are JVM only. */
+  object native extends SharedModule with JvmNativeSources with build.CommonNative with build.PublishModule:
+    override def mvnDeps = super.mvnDeps() ++ Seq(Config.oslib)
+    // reference.conf, and the specs behind CustomPlots
+    override def nativeEmbedResources = true
+  end native
+
   object test extends Module:
     object js extends SharedTest with build.CommonJs with TestScalaJSModule:
       override def moduleDeps: Seq[JavaModule] = Seq(build.core.js)
@@ -58,7 +71,12 @@ object `package` extends Module:
       )
     end js
 
-    object jvm extends SharedTest with build.ShareCompileResources:
+    object native extends SharedTest with JvmNativeSources with build.CommonNative with TestScalaNativeModule:
+      override def moduleDeps: Seq[JavaModule] = Seq(build.core.native)
+      override def nativeEmbedResources = true
+    end native
+
+    object jvm extends SharedTest with JvmNativeSources with build.ShareCompileResources:
       override def moduleDeps: Seq[JavaModule] = Seq(build.core.jvm)
 
       override def mvnDeps = super.mvnDeps() ++
