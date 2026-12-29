@@ -95,7 +95,7 @@ Vega and Vega-Lite plots are followed by a link that opens the spec in the [onli
 The SVG is rendered in the JVM, by the same renderer as the [SVG and PNG targets](#svg-and-png-files). Nothing extra needs installing, but there is a cost: the module adds about 64MB of dependencies, and the first plot of a session takes a second or so while the engine starts. Plots after that render in tens of milliseconds.
 
 - **ECharts** has no notebook mimetype, so ECharts plots are shown as the static SVG everywhere.
-- **Sizing**: specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. To change that, or to turn the SVG or the editor link off, use `NotebookTargets.almondWith(NotebookOptions(...))`.
+- **Sizing**: a notebook output has no size of its own, so specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. For Vega-Lite this applies to the interactive plot too, so it matches the static copy; no per-plot fixed size is needed. To change that, or to turn the SVG or the editor link off, use `NotebookTargets.almondWith(NotebookOptions(...))`.
 - **Data from URLs** is fetched over http(s) for the static render, as a browser would. Relative URLs can't be resolved; those plots get no static image, and a one line note on stderr says why. The interactive plot is unaffected.
 - **JDK 24+** prints a one-time JVM warning about GraalJS's use of native access and `sun.misc.Unsafe`. It goes to the kernel's log, not the notebook. `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` in the kernel's JVM options silence it.
 
@@ -174,7 +174,7 @@ val pathToSVG = (1 to 10).plotBarChart()
 
 Both work for Vega, Vega-Lite and ECharts plots. Nothing extra needs installing: the SVG is rendered in the JVM by running the vega, vega-lite and echarts browser bundles in [GraalJS](https://www.graalvm.org/javascript/), and the PNG is that SVG rasterised by [JSVG](https://github.com/weisJ/jsvg). The module adds about 65MB of dependencies, and the first plot of a session takes a second or so while the engine starts.
 
-- **Sizing**: specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. PNGs are rasterised at 2 pixels per SVG unit, to stay sharp on high density screens. To change either, use `StaticTargets.svgWith(StaticOptions(...))` or `StaticTargets.pngWith(StaticOptions(...))`.
+- **Sizing**: a notebook output has no size of its own, so specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. For Vega-Lite this applies to the interactive plot too, so it matches the static copy; no per-plot fixed size is needed. PNGs are rasterised at 2 pixels per SVG unit, to stay sharp on high density screens. To change either, use `StaticTargets.svgWith(StaticOptions(...))` or `StaticTargets.pngWith(StaticOptions(...))`.
 - **Data from URLs** is fetched over http(s), as a browser would. Relative URLs can't be resolved, and the plot fails with an exception saying why.
 - **In code**, without a plot target: `viz.static.StaticRenderer.svg` and `.png` return the image, or the reason it failed.
 - **PDF**: there is no PDF target.

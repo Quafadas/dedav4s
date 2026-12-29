@@ -55,4 +55,52 @@ class NotebookTargetsSuite extends FunSuite:
     big("data") = ujson.Obj("values" -> ujson.Arr.from((1 to 20000).map(i => ujson.Obj("a" -> s"k$i", "b" -> i))))
     assertEquals(NotebookTargets.editorLink(big, lite = true), None)
   }
+  private def publishedLite(outputs: Seq[almond.interpreter.api.DisplayData]): ujson.Value =
+    outputs.head.detailedData(NotebookTargets.VegaLiteMime) match
+      case almond.interpreter.api.DisplayData.Value.Json(json) => ujson.read(json)
+      case other                                               => fail(s"expected json, got $other")
+
+  private def svgSize(svg: String): (String, String) =
+    val attr = (name: String) => s"""<svg[^>]*\\s$name="([^"]+)"""".r.findFirstMatchIn(svg).map(_.group(1)).get
+    (attr("width"), attr("height"))
+  end svgSize
+
+  test("container-sized vega-lite is published at the options' size, matching the svg") {
+    val spec = ujson.copy(liteBar)
+    spec("width") = "container"
+    spec("height") = "container"
+    val options = NotebookOptions(width = 500, height = 300, editorLink = false)
+    val outputs = NotebookTargets.outputs(spec, ChartLibrary.Vega, options)
+
+    val published = publishedLite(outputs)
+    assertEquals(published("width"), ujson.Num(500))
+    assertEquals(published("height"), ujson.Num(300))
+    assertEquals(published("autosize"), ujson.Obj("type" -> "fit", "contains" -> "padding"))
+    assertEquals(spec("width"), ujson.Str("container"), "the caller's spec is left alone")
+
+    val svg = outputs.head.detailedData("image/svg+xml").asString.get
+    assertEquals(svgSize(svg), ("500", "300"))
+    val fromPublished = viz.static.StaticRenderer.vegaSvg(published, 1, 1).toOption.get
+    assertEquals(svgSize(fromPublished), svgSize(svg), "the interactive plot renders at the svg's size")
+  }
+
+  test("sizeContainers: one dimension, nested views, and the spec's own autosize") {
+    val widthOnly = ujson.Obj("width" -> "container", "height" -> 100, "mark" -> "bar")
+    val sized = NotebookTargets.sizeContainers(widthOnly, 640, 400)
+    assertEquals(sized("width"), ujson.Num(640))
+    assertEquals(sized("height"), ujson.Num(100))
+    assertEquals(sized("autosize")("type"), ujson.Str("fit-x"))
+
+    val nested = ujson.read("""{"autosize": "pad", "hconcat": [
+      {"width": "container", "mark": "bar"},
+      {"layer": [{"height": "container", "mark": "line"}]}
+    ]}""")
+    val sizedNested = NotebookTargets.sizeContainers(nested, 640, 400)
+    assertEquals(sizedNested("hconcat")(0)("width"), ujson.Num(640))
+    assertEquals(sizedNested("hconcat")(1)("layer")(0)("height"), ujson.Num(400))
+    assertEquals(sizedNested("autosize"), ujson.Str("pad"))
+
+    val fixed = ujson.Obj("width" -> 200, "mark" -> "bar")
+    assertEquals(NotebookTargets.sizeContainers(fixed, 640, 400), fixed)
+  }
 end NotebookTargetsSuite
