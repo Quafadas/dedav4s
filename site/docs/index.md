@@ -46,6 +46,18 @@ piePlot.plot(
 
 You should see a pie chart. To get a feel of how this works, see [VegaPlot](VegaPlot.md).
 
+### In a notebook
+
+In a Jupyter or VS Code notebook with an [almond](https://almond.sh) kernel, use the notebook module instead. The rest of the example is unchanged.
+
+```scala
+//> using dep io.github.quafadas::dedav4s_notebook:@VERSION@
+
+import io.github.quafadas.plots.SetupVegaNotebook.{*, given}
+```
+
+Plots are interactive in the notebook, and keep a static copy for viewers such as GitHub. See [Plot Targets](plotTargets.md) for this and the other places a plot can go.
+
 # Background Information
 This is a thin shim around [vega](https://vega.github.io/vega/),  [vega lite](https://vega.github.io/vega-lite/) and [echarts](https://echarts.apache.org/). It's aims are:
 

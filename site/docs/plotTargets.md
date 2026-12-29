@@ -1,28 +1,39 @@
 # Plot Targets
 
-See the "PlotTargets" API. To get started with a PlotTarget, import
+A plot target decides where a plot goes when you call `.plot`. It is a `given`, so you choose one by importing it. The setup objects bring in everything needed to plot, and most include a target:
+
+| Import | Target | Module |
+| --- | --- | --- |
+| `io.github.quafadas.plots.SetupVegaBrowser.{*, given}` | `desktopBrowser` | `dedav4s` |
+| `io.github.quafadas.plots.SetupVegaServer.{*, given}` | `websocket` | `dedav4s` |
+| `io.github.quafadas.plots.SetupVegaNotebook.{*, given}` | `almond` | `dedav4s_notebook` |
+| `io.github.quafadas.plots.SetupVega.{*, given}` | none, bring your own | `dedav4s` |
+
+To use any other target, import `SetupVega` and the target:
 
 ```scala
 import io.github.quafadas.plots.SetupVega.{*, given}
-```
-And then the following "given" PlotTargets are available:
-
-- `PlotTargets.desktopBrowser` opens a browser window on your desktop, to show the plot.
-- `PlotTargets.websocket` sends the plot to a websocket server on the default port of 8085. You must have started that server seperately in a seperate process with e.g.
-```sh
-cs launch io.github.quafadas:dedav4s_3:@VERSION@ -M viz.websockets.serve -- 8085
-```
-or
-
-```sh
-scala-cli --dep io.github.quafadas:dedav4s_3:@VERSION@ -M viz.websockets.serve -- 8085
+import viz.PlotTargets.tempHtmlFile
 ```
 
-- `PlotTargets.publishToPort` sends the plot to a websocket server, which you must have started separately.
-- `viz.notebook.NotebookTargets.almond` (in the `dedav4s_notebook` module) shows the plot in a Jupyter notebook (or VSCode notebook), and keeps a static copy that survives pushing the notebook to e.g. GitHub. See [Almond](#almond).
-- `PlotTargets.almond_js` shows Vega-Lite plots in a notebook with vega-embed, including tooltips and dark mode.
+Import only one target at a time: two in the same scope are ambiguous, and `.plot` won't compile.
 
-e.g. `import viz.PlotTargets.websocket`
+These are the available targets:
+
+| Target | What it does |
+| --- | --- |
+| `viz.PlotTargets.desktopBrowser` | Opens the plot in a [browser window](#desktop-browser) on your desktop. |
+| `viz.PlotTargets.websocket` | Sends the plot to a [websocket server](#websocket) on port 8085, which you must have started separately. |
+| `viz.PlotTargets.publishToPort` | As `websocket`, on a port of your choice (a `given Int`). |
+| `viz.notebook.NotebookTargets.almond` | Shows the plot in a [Jupyter or VS Code notebook](#almond), with a static copy that survives pushing the notebook to e.g. GitHub. Needs `dedav4s_notebook`. |
+| `viz.PlotTargets.almond_js` | Shows Vega-Lite plots in a notebook with vega-embed, including tooltips and dark mode. No static copy. |
+| `viz.static.StaticTargets.svg`, `.png` | Writes the plot to an [image file](#svg-and-png-files). Needs `dedav4s_static`. |
+| `viz.PlotTargets.tempHtmlFile` | Writes the plot to a temporary HTML file, without opening it. |
+| `viz.PlotTargets.tempFileSpec` | Writes the JSON spec to a temporary text file. |
+| `viz.PlotTargets.printlnTarget` | [Prints](#printlntarget) the JSON spec. |
+| `viz.PlotTargets.doNothing` | [Does nothing](#do-nothing). |
+
+You can also [write your own](#your-own-target).
 
 ## Desktop Browser
 The library writes a (temporary) file, assuming that
@@ -84,6 +95,8 @@ The almond target lives in its own module, because it brings a JavaScript engine
 import io.github.quafadas.plots.SetupVegaNotebook.{*, given}
 ```
 
+Then call `.plot` as anywhere else. There is an [example notebook](https://github.com/Quafadas/dedav4s/blob/main/notebook/examples/almond.ipynb) in the repository.
+
 Each plot is published as one notebook output with several representations, and each viewer shows the best one it can:
 
 - Vega and Vega-Lite specs as their own mimetypes, which JupyterLab and VS Code render interactively.
@@ -95,14 +108,38 @@ Vega and Vega-Lite plots are followed by a link that opens the spec in the [onli
 The SVG is rendered in the JVM, by the same renderer as the [SVG and PNG targets](#svg-and-png-files). Nothing extra needs installing, but there is a cost: the module adds about 64MB of dependencies, and the first plot of a session takes a second or so while the engine starts. Plots after that render in tens of milliseconds.
 
 - **ECharts** has no notebook mimetype, so ECharts plots are shown as the static SVG everywhere.
-- **Sizing**: a notebook output has no size of its own, so specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. For Vega-Lite this applies to the interactive plot too, so it matches the static copy; no per-plot fixed size is needed. To change that, or to turn the SVG or the editor link off, use `NotebookTargets.almondWith(NotebookOptions(...))`.
+- **Sizing**: a notebook output has no size of its own, so specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. For Vega-Lite this applies to the interactive plot too, so it matches the static copy; no per-plot fixed size is needed. See [Notebook options](#notebook-options) to change the size.
 - **Data from URLs** is fetched over http(s) for the static render, as a browser would. Relative URLs can't be resolved; those plots get no static image, and a one line note on stderr says why. The interactive plot is unaffected.
 - **JDK 24+** prints a one-time JVM warning about GraalJS's use of native access and `sun.misc.Unsafe`. It goes to the kernel's log, not the notebook. `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` in the kernel's JVM options silence it.
 
-For interactive Vega-Lite plots with tooltips and dark mode, `PlotTargets.almond_js` (in core) renders with vega-embed instead. Its output is JavaScript, which static viewers drop.
+### Notebook options
+
+To change the defaults, define the target yourself with `almondWith`. Import `SetupVega` rather than `SetupVegaNotebook`, which already includes the default target:
+
+```scala
+import io.github.quafadas.plots.SetupVega.{*, given}
+import viz.notebook.{NotebookOptions, NotebookTargets}
+
+given viz.PlotTarget = NotebookTargets.almondWith(NotebookOptions(width = 800, height = 500))
+```
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `width`, `height` | 640, 400 | Size of ECharts plots, and of specs sized to their container. Specs with their own size keep it. |
+| `staticSvg` | `true` | Publish the static SVG. Without it, static viewers show only text, and so does every viewer for ECharts plots. |
+| `editorLink` | `true` | Publish the link to the online Vega editor. Links over 32,000 characters (big inline datasets) are always left out. |
+
+### almond_js
+
+For Vega-Lite plots with tooltips and dark mode, `PlotTargets.almond_js` renders with vega-embed instead. It is in core, so it doesn't need the notebook module. Its output is JavaScript, which static viewers drop, and it doesn't support ECharts.
+
+```scala
+import io.github.quafadas.plots.SetupVega.{*, given}
+import viz.PlotTargets.almond_js
+```
 
 ## VSCode
-Use the almond target and a `.ipynb`...
+Open a `.ipynb` with an almond kernel, and use the [almond](#almond) target as above.
 
 ## Gitpod
 
@@ -174,7 +211,20 @@ val pathToSVG = (1 to 10).plotBarChart()
 
 Both work for Vega, Vega-Lite and ECharts plots. Nothing extra needs installing: the SVG is rendered in the JVM by running the vega, vega-lite and echarts browser bundles in [GraalJS](https://www.graalvm.org/javascript/), and the PNG is that SVG rasterised by [JSVG](https://github.com/weisJ/jsvg). The module adds about 65MB of dependencies, and the first plot of a session takes a second or so while the engine starts.
 
-- **Sizing**: a notebook output has no size of its own, so specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. For Vega-Lite this applies to the interactive plot too, so it matches the static copy; no per-plot fixed size is needed. PNGs are rasterised at 2 pixels per SVG unit, to stay sharp on high density screens. To change either, use `StaticTargets.svgWith(StaticOptions(...))` or `StaticTargets.pngWith(StaticOptions(...))`.
+- **Sizing**: specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. PNGs are rasterised at 2 pixels per SVG unit, to stay sharp on high density screens. To change either, use `StaticTargets.svgWith(StaticOptions(...))` or `StaticTargets.pngWith(StaticOptions(...))`.
 - **Data from URLs** is fetched over http(s), as a browser would. Relative URLs can't be resolved, and the plot fails with an exception saying why.
 - **In code**, without a plot target: `viz.static.StaticRenderer.svg` and `.png` return the image, or the reason it failed.
 - **PDF**: there is no PDF target.
+
+## Your own target
+
+A target is an implementation of `viz.PlotTarget`, or of `viz.UnitTarget` if it returns nothing. It receives the finished spec and the charting library it is for. It can also wrap an existing target:
+
+```scala
+import io.github.quafadas.plots.SetupVega.{*, given}
+
+given logged: viz.UnitTarget with
+  def show(spec: ujson.Value, library: viz.ChartLibrary): Unit =
+    println(s"plotting a $library chart")
+    viz.PlotTargets.desktopBrowser.show(spec, library)
+```
