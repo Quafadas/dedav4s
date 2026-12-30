@@ -46,6 +46,11 @@ object `package` extends build.Common with build.PublishModule:
       "lz-string.min.js",
       "https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js",
       "95f4d1cbf099f57161b664bc048426ec3df92637801a4c79116e83315aa787e7"
+    ),
+    (
+      "mermaid.min.js",
+      "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js",
+      "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5"
     )
   )
 

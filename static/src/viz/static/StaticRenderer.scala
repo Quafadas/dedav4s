@@ -26,12 +26,13 @@ import org.graalvm.polyglot.Value
 import org.graalvm.polyglot.proxy.ProxyArray
 import org.graalvm.polyglot.proxy.ProxyExecutable
 import viz.ChartLibrary
+import viz.MermaidJs
 
 /** Renders charts to SVG inside the JVM, by running the charting libraries' own browser bundles in GraalJS, and to PNG
   * by rasterising that SVG with JSVG.
   *
-  * The JS context is created on first use (about a second, it loads vega, vega-lite and echarts) and then reused. JS is
-  * single threaded, so every call is serialised on this object.
+  * The JS context is created on first use (about a second, it loads vega, vega-lite and echarts; mermaid follows on its
+  * own first use) and then reused. JS is single threaded, so every call is serialised on this object.
   *
   * Failures are returned as `Left(reason)` rather than thrown: a static render is a fallback, it should never break the
   * plot it accompanies.
@@ -69,15 +70,26 @@ object StaticRenderer:
         .build()
       val ctx = Context.newBuilder("js").engine(engine).build()
       ctx.getBindings("js").putMember("__dedavHttpGet", httpGet)
-      for name <- scripts do
-        val path = s"$resourceRoot/$name"
-        val stream = Option(getClass.getClassLoader.getResourceAsStream(path))
-          .getOrElse(throw new IllegalStateException(s"missing resource $path"))
-        val code = Using.resource(stream)(s => String(s.readAllBytes(), "UTF-8"))
-        ctx.eval(Source.newBuilder("js", code, name).build())
+      for name <- scripts do load(ctx, name)
       end for
       ctx
     }.toEither.left.map(e => s"could not start the JS engine: ${describe(e)}")
+
+  private def load(ctx: Context, name: String): Unit =
+    val path = s"$resourceRoot/$name"
+    val stream = Option(getClass.getClassLoader.getResourceAsStream(path))
+      .getOrElse(throw new IllegalStateException(s"missing resource $path"))
+    val code = Using.resource(stream)(s => String(s.readAllBytes(), "UTF-8"))
+    val _ = ctx.eval(Source.newBuilder("js", code, name).build())
+  end load
+
+  /** Loaded with the first diagram rather than on startup: it takes about half a second, which other charts don't need
+    * to wait for.
+    */
+  private lazy val mermaidLoaded: Either[String, Unit] =
+    context.flatMap { ctx =>
+      Try(load(ctx, "js/mermaid.min.js")).toEither.left.map(e => s"could not load mermaid: ${describe(e)}")
+    }
 
   private def describe(e: Throwable): String = Option(e.getMessage).getOrElse(e.getClass.getName)
 
@@ -111,13 +123,24 @@ object StaticRenderer:
   def echartsSvg(option: ujson.Value, width: Int, height: Int): Either[String, String] =
     call("echarts", option.render(), width, height)(svgResult)
 
-  /** Either library to SVG. */
+  /** Mermaid text to SVG, at the diagram's own size. The SVG has no CSS variables, so tools other than browsers can
+    * read it too.
+    */
+  def mermaidSvg(text: String): Either[String, String] =
+    // The id prefixes others in the SVG, so diagrams that share a page need different ones.
+    val id = s"mermaid-${text.hashCode.toHexString}"
+    synchronized(mermaidLoaded).flatMap(_ => call("mermaid", text, id, MermaidJs.wrappingWidth)(svgResult))
+  end mermaidSvg
+
+  /** Any library to SVG. */
   def svg(spec: ujson.Value, lib: ChartLibrary, width: Int, height: Int): Either[String, String] =
     lib match
       case ChartLibrary.Vega    => vegaSvg(spec, width, height)
       case ChartLibrary.Echarts => echartsSvg(spec, width, height)
+      case ChartLibrary.Mermaid =>
+        spec.strOpt.toRight("a Mermaid spec must be a string").flatMap(mermaidSvg)
 
-  /** Either library to PNG: rendered to SVG, then rasterised at `scale` pixels per SVG unit. */
+  /** As [[svg]], to PNG: rendered to SVG, then rasterised at `scale` pixels per SVG unit. */
   def png(spec: ujson.Value, lib: ChartLibrary, width: Int, height: Int, scale: Double): Either[String, Array[Byte]] =
     svg(spec, lib, width, height).flatMap(svgToPng(_, scale))
 

@@ -148,6 +148,20 @@ object PlotTargets extends SharedTargets:
               </body>
             </html>
         """
+      case ChartLibrary.Mermaid => s"""<!DOCTYPE html>
+            <html>
+              <head>
+                <meta charset="utf-8" />
+                <title>Mermaid</title>
+                <script src="${MermaidJs.scriptUrl}"></script>
+              </head>
+              <body>
+                <div id="vis"></div>
+                <script type="text/javascript">
+                  ${MermaidJs.render(MermaidJs.literal(spec), "document.getElementById('vis')")}
+                </script>
+              </body>
+            </html>"""
 
   given tempHtmlFile: PlotTarget = new TempFileTarget(Html):
     def show(spec: ujson.Value, lib: ChartLibrary): VizReturn =
@@ -254,6 +268,7 @@ object PlotTargets extends SharedTargets:
       val chartType = lib match
         case ChartLibrary.Vega    => "vega"
         case ChartLibrary.Echarts => "echarts"
+        case ChartLibrary.Mermaid => "mermaid"
       val descriptionOrHashcode = spec.objOpt
         .flatMap(_.get("description"))
         .flatMap(_.strOpt)
@@ -288,7 +303,7 @@ object PlotTargets extends SharedTargets:
           os.temp(dir = os.Path(path), suffix = ".txt", prefix = "plot-")
         case None =>
           os.temp(suffix = ".txt", prefix = "plot-")
-      showWithTempFile(spec.toString, tmpPath, lib)
+      showWithTempFile(specText(spec, lib), tmpPath, lib)
       tmpPath
     end show
 

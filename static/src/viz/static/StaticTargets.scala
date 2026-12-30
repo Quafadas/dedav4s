@@ -11,7 +11,7 @@ import viz.VizReturn
 
 /** @param width
   *   width of the image, for ECharts plots and for Vega specs sized to their container. Vega specs with their own size
-  *   keep it.
+  *   keep it, as do Mermaid diagrams.
   * @param height
   *   height of the image, as for `width`
   * @param scale

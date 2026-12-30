@@ -38,8 +38,9 @@ object NotebookTargets:
     * Each plot is published as one output carrying several representations, and each viewer picks the best one it can
     * show:
     *   - Vega and Vega-Lite as their own mimetype, which JupyterLab and VS Code render interactively
-    *   - a static SVG, rendered in the JVM, for viewers that don't run code, e.g. GitHub. ECharts plots have no
-    *     notebook mimetype, so they are shown as this SVG everywhere
+    *   - a static SVG, rendered in the JVM, for viewers that don't run code, e.g. GitHub. ECharts plots and Mermaid
+    *     diagrams have no notebook mimetype, so they are shown as this SVG everywhere. Without the SVG, Mermaid is
+    *     published as a fenced markdown block, which JupyterLab draws
     *   - plain text, as a last resort
     *
     * Vega and Vega-Lite plots are followed by a link to the online Vega editor.
@@ -80,6 +81,18 @@ object NotebookTargets:
             svg.map(s => "image/svg+xml" -> DisplayData.Value.String(s)).toSeq ++ Seq(
               "text/plain" -> DisplayData.Value.String(describe(original, "ECharts"))
             )
+          )
+        )
+
+      case ChartLibrary.Mermaid =>
+        val text = original.strOpt.getOrElse(original.render())
+        // Not both: exporters such as nbconvert prefer markdown, and not all of them can draw it.
+        val diagram = staticSvg(options)(StaticRenderer.mermaidSvg(text)) match
+          case Some(svg) => "image/svg+xml" -> svg
+          case None      => "text/markdown" -> s"```mermaid\n$text\n```"
+        Seq(
+          DisplayData.empty.withDetailedData(
+            Seq(diagram, "text/plain" -> text).map((mime, value) => mime -> DisplayData.Value.String(value))
           )
         )
 

@@ -59,7 +59,7 @@ import io.github.quafadas.plots.SetupVegaNotebook.{*, given}
 Plots are interactive in the notebook, and keep a static copy for viewers such as GitHub. See [Plot Targets](plotTargets.md) for this and the other places a plot can go.
 
 # Background Information
-This is a thin shim around [vega](https://vega.github.io/vega/),  [vega lite](https://vega.github.io/vega-lite/) and [echarts](https://echarts.apache.org/). It's aims are:
+This is a thin shim around [vega](https://vega.github.io/vega/),  [vega lite](https://vega.github.io/vega-lite/) and [echarts](https://echarts.apache.org/). It can also show [Mermaid diagrams](mermaid.md). It's aims are:
 
 1. To make exploratory analysis in a repl (or in a notebook) as easy as possible.
 2. To make the barrier to publication (via scala js) as low as possible.
@@ -75,6 +75,8 @@ If you are interested in plotting in general, I think that you will not regret l
 [Vega Lite documentation](https://vega.github.io/vega-lite/docs/)
 
 [Echarts documentation](https://echarts.apache.org/en/index.html)
+
+[Mermaid documentation](https://mermaid.js.org/)
 
 # Project status
 On the JVM it currently contains targets for:

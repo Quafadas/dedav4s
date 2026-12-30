@@ -193,4 +193,62 @@ class StaticRendererSuite extends FunSuite:
     spec("data") = ujson.Obj("url" -> "data/cars.json")
     intercept[Exception](StaticTargets.png.show(spec, ChartLibrary.Vega))
   }
+
+  private val diagrams = Seq(
+    "flowchart" -> "graph TD\n  A[\"x <br/> Zürich →\"] --> B{\"a < b\"}\n  subgraph s [Group]\n  B -->|yes| C((z))\n  end",
+    "sequence" -> "sequenceDiagram\n  Alice->>Bob: Hello\n  Note over Alice,Bob: chat",
+    "class" -> "classDiagram\n  Animal <|-- Duck\n  Animal : +int age",
+    "state" -> "stateDiagram-v2\n  [*] --> Still\n  Still --> [*]",
+    "er" -> "erDiagram\n  CUSTOMER ||--o{ ORDER : places",
+    "gantt" -> "gantt\n  dateFormat YYYY-MM-DD\n  section A\n  One :a1, 2026-01-01, 30d",
+    "pie" -> "pie title Pets\n  \"Dogs\" : 3\n  \"Cats\" : 2",
+    "mindmap" -> "mindmap\n  root((mind))\n    one\n    two",
+    "gitgraph" -> "gitGraph\n  commit\n  branch dev\n  commit"
+  )
+
+  test("mermaid diagrams render to well formed svg that needs no browser") {
+    for (kind, text) <- diagrams do
+      val svg = svgOf(StaticRenderer.mermaidSvg(text))
+      val _ = javax.xml.parsers.DocumentBuilderFactory.newInstance.newDocumentBuilder
+        .parse(java.io.ByteArrayInputStream(svg.getBytes("UTF-8")))
+      val (width, height) = svgSize(svg)
+      assert(width > 0 && height > 0, s"$kind: $width x $height")
+      for browserOnly <- Seq("var(", "color(", "<foreignObject", "<style") do
+        assert(!svg.contains(browserOnly), s"$kind contains $browserOnly")
+      end for
+    end for
+  }
+
+  test("mermaid png is the svg's size, in colour") {
+    val text = diagrams.toMap.apply("flowchart")
+    val (width, height) = svgSize(svgOf(StaticRenderer.mermaidSvg(text)))
+    val bytes = StaticRenderer.png(ujson.Str(text), ChartLibrary.Mermaid, 1, 1, 1.0).fold(fail(_), identity)
+    assertEquals(pngSize(bytes), (math.ceil(width).toInt, math.ceil(height).toInt))
+    val image = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(bytes))
+    val pixels = for x <- 0 until image.getWidth; y <- 0 until image.getHeight yield image.getRGB(x, y)
+    assertEquals(image.getRGB(0, 0), 0xffffffff, "white background")
+    assert(pixels.contains(0xfff0f1fe), "the nodes' fill")
+    // Fills that JSVG can't read come out black
+    assert(pixels.count(_ == 0xff000000) < pixels.size / 100, "expected hardly any black")
+  }
+
+  test("mermaid diagrams have different ids, so they can share a page") {
+    val ids = Seq("graph TD; A-->B", "graph TD; A-->C").map { text =>
+      """id="([^"]+)"""".r.findFirstMatchIn(svgOf(StaticRenderer.mermaidSvg(text))).map(_.group(1))
+    }
+    assertEquals(ids.distinct.size, 2)
+  }
+
+  test("mermaid text that doesn't parse gives mermaid's reason, and the renderer keeps working") {
+    val result = StaticRenderer.mermaidSvg("graph TD\n  A --> --> B")
+    assert(result.left.exists(_.contains("line 2")), result.toString)
+    assert(StaticRenderer.mermaidSvg("graph TD; A-->B").isRight)
+    assert(StaticRenderer.vegaSvg(liteBar, 640, 400).isRight)
+  }
+
+  test("mermaid through the svg and png targets") {
+    val diagram = viz.Mermaid("graph TD; A-->B")
+    assert(os.read(diagram.plot(using StaticTargets.svg).asInstanceOf[os.Path]).startsWith("<svg"))
+    assert(pngSize(os.read.bytes(diagram.plot(using StaticTargets.png).asInstanceOf[os.Path]))._1 > 0)
+  }
 end StaticRendererSuite

@@ -147,6 +147,46 @@ class PlaywrightTest extends munit.FunSuite:
     assertThat(page.locator("div.chart canvas")).isVisible()
   }
 
+  // Characters that would break the page if the text weren't escaped, and some that need the right charset.
+  private val mermaidDiagram = Mermaid("""graph TD
+    |  A["Zürich → <b>x</b>"] --> B["it's a #quot;test#quot; \\ </script>"]
+    |  B --> C{"done?"}""".stripMargin)
+
+  private def assertDiagramDrawn() =
+    assertThat(page.locator("svg#mermaid-diagram")).isVisible()
+    assertThat(page.locator("svg#mermaid-diagram g.node")).hasCount(3)
+    assertThat(page.locator("svg#mermaid-diagram")).containsText("Zürich →")
+    assertThat(page.locator("svg#mermaid-diagram")).containsText("done?")
+  end assertDiagramDrawn
+
+  test("mermaid diagram in a html file") {
+    import viz.PlotTargets.tempHtmlFile
+    navigateTo(mermaidDiagram.plot, page)
+    assertDiagramDrawn()
+  }
+
+  test("mermaid formulas stay on one line") {
+    import viz.PlotTargets.tempHtmlFile
+    val formula = "f(x) = a * x^3 + b * x^2 + c * x + d"
+    navigateTo(Mermaid(s"""graph TD\n  A["x"] --> B["$formula"]""").plot, page)
+    val nodes = page.locator("svg#mermaid-diagram g.node")
+    assertThat(nodes).hasCount(2)
+    assertEqualsDouble(nodes.nth(1).boundingBox().height, nodes.nth(0).boundingBox().height, 1)
+  }
+
+  test("mermaid text that doesn't parse shows the reason") {
+    import viz.PlotTargets.tempHtmlFile
+    navigateTo(Mermaid("graph TD\n  A --> --> B").plot, page)
+    assertThat(page.locator("pre.error")).containsText("line 2")
+  }
+
+  test("mermaid diagram on the viz server") {
+    import viz.PlotTargets.websocket
+    mermaidDiagram.plot
+    page.navigate(s"$VIZ_SERVER_ENDPOINT/${ujson.Str(mermaidDiagram.text).hashCode}")
+    assertDiagramDrawn()
+  }
+
   val barPlot = (
     `$schema` = "https://vega.github.io/schema/vega-lite/v5.json",
     description = "BarChart",

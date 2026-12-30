@@ -1,7 +1,7 @@
 package viz
 
 enum ChartLibrary:
-  case Vega, Echarts
+  case Vega, Echarts, Mermaid
 end ChartLibrary
 
 given vegaFlavour: ChartLibrary = ChartLibrary.Vega
