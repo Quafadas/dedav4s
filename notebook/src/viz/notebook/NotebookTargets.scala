@@ -40,6 +40,7 @@ object NotebookTargets:
     *   - Vega and Vega-Lite as their own mimetype, which JupyterLab and VS Code render interactively
     *   - a static SVG, rendered in the JVM, for viewers that don't run code, e.g. GitHub. ECharts plots have no
     *     notebook mimetype, so they are shown as this SVG everywhere
+    *   - Mermaid as a fenced markdown block, which JupyterLab draws. There is no static SVG
     *   - plain text, as a last resort
     *
     * Vega and Vega-Lite plots are followed by a link to the online Vega editor.
@@ -79,6 +80,17 @@ object NotebookTargets:
           DisplayData.empty.withDetailedData(
             svg.map(s => "image/svg+xml" -> DisplayData.Value.String(s)).toSeq ++ Seq(
               "text/plain" -> DisplayData.Value.String(describe(original, "ECharts"))
+            )
+          )
+        )
+
+      case ChartLibrary.Mermaid =>
+        val text = original.strOpt.getOrElse(original.render())
+        Seq(
+          DisplayData.empty.withDetailedData(
+            Seq(
+              "text/markdown" -> DisplayData.Value.String(s"```mermaid\n$text\n```"),
+              "text/plain" -> DisplayData.Value.String(text)
             )
           )
         )

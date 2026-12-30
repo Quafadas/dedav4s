@@ -30,6 +30,7 @@ trait SharedTargets:
   end doNothing
 
   given printlnTarget: UnitTarget with
-    override def show(spec: ujson.Value, library: ChartLibrary): Unit = println(spec)
+    override def show(spec: ujson.Value, library: ChartLibrary): Unit =
+      println(specText(spec, library))
   end printlnTarget
 end SharedTargets

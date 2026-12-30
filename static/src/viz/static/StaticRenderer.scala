@@ -111,13 +111,15 @@ object StaticRenderer:
   def echartsSvg(option: ujson.Value, width: Int, height: Int): Either[String, String] =
     call("echarts", option.render(), width, height)(svgResult)
 
-  /** Either library to SVG. */
+  /** Vega, Vega-Lite or ECharts to SVG. Mermaid diagrams are not supported. */
   def svg(spec: ujson.Value, lib: ChartLibrary, width: Int, height: Int): Either[String, String] =
     lib match
       case ChartLibrary.Vega    => vegaSvg(spec, width, height)
       case ChartLibrary.Echarts => echartsSvg(spec, width, height)
+      case ChartLibrary.Mermaid =>
+        Left("Mermaid diagrams are not supported here, use a browser target such as viz.PlotTargets.desktopBrowser")
 
-  /** Either library to PNG: rendered to SVG, then rasterised at `scale` pixels per SVG unit. */
+  /** As [[svg]], to PNG: rendered to SVG, then rasterised at `scale` pixels per SVG unit. */
   def png(spec: ujson.Value, lib: ChartLibrary, width: Int, height: Int, scale: Double): Either[String, Array[Byte]] =
     svg(spec, lib, width, height).flatMap(svgToPng(_, scale))
 

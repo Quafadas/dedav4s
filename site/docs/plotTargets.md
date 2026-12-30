@@ -29,8 +29,8 @@ These are the available targets:
 | `viz.PlotTargets.almond_js` | Shows Vega-Lite plots in a notebook with vega-embed, including tooltips and dark mode. No static copy. |
 | `viz.static.StaticTargets.svg`, `.png` | Writes the plot to an [image file](#svg-and-png-files). Needs `dedav4s_static`. |
 | `viz.PlotTargets.tempHtmlFile` | Writes the plot to a temporary HTML file, without opening it. |
-| `viz.PlotTargets.tempFileSpec` | Writes the JSON spec to a temporary text file. |
-| `viz.PlotTargets.printlnTarget` | [Prints](#printlntarget) the JSON spec. |
+| `viz.PlotTargets.tempFileSpec` | Writes the JSON spec (or Mermaid text) to a temporary text file. |
+| `viz.PlotTargets.printlnTarget` | [Prints](#printlntarget) the JSON spec (or Mermaid text). |
 | `viz.PlotTargets.doNothing` | [Does nothing](#do-nothing). |
 
 You can also [write your own](#your-own-target).
@@ -107,6 +107,7 @@ Vega and Vega-Lite plots are followed by a link that opens the spec in the [onli
 
 The SVG is rendered in the JVM, by the same renderer as the [SVG and PNG targets](#svg-and-png-files). Nothing extra needs installing, but there is a cost: the module adds about 64MB of dependencies, and the first plot of a session takes a second or so while the engine starts. Plots after that render in tens of milliseconds.
 
+- **Mermaid** diagrams are published as a fenced `mermaid` markdown block, and as plain text. JupyterLab draws them; viewers that can't show the text. There is no static SVG.
 - **ECharts** has no notebook mimetype, so ECharts plots are shown as the static SVG everywhere.
 - **Sizing**: a notebook output has no size of its own, so specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. For Vega-Lite this applies to the interactive plot too, so it matches the static copy; no per-plot fixed size is needed. See [Notebook options](#notebook-options) to change the size.
 - **Data from URLs** is fetched over http(s) for the static render, as a browser would. Relative URLs can't be resolved; those plots get no static image, and a one line note on stderr says why. The interactive plot is unaffected.
@@ -209,7 +210,7 @@ import viz.static.StaticTargets.svg
 val pathToSVG = (1 to 10).plotBarChart()
 ```
 
-Both work for Vega, Vega-Lite and ECharts plots. Nothing extra needs installing: the SVG is rendered in the JVM by running the vega, vega-lite and echarts browser bundles in [GraalJS](https://www.graalvm.org/javascript/), and the PNG is that SVG rasterised by [JSVG](https://github.com/weisJ/jsvg). The module adds about 65MB of dependencies, and the first plot of a session takes a second or so while the engine starts.
+Both work for Vega, Vega-Lite and ECharts plots. [Mermaid](mermaid.md) diagrams are not supported, and throw an exception saying so. Nothing extra needs installing: the SVG is rendered in the JVM by running the vega, vega-lite and echarts browser bundles in [GraalJS](https://www.graalvm.org/javascript/), and the PNG is that SVG rasterised by [JSVG](https://github.com/weisJ/jsvg). The module adds about 65MB of dependencies, and the first plot of a session takes a second or so while the engine starts.
 
 - **Sizing**: specs sized to their container (`"width": "container"`, or `Utils.fillDiv`) and ECharts plots are rendered at 640 x 400. PNGs are rasterised at 2 pixels per SVG unit, to stay sharp on high density screens. To change either, use `StaticTargets.svgWith(StaticOptions(...))` or `StaticTargets.pngWith(StaticOptions(...))`.
 - **Data from URLs** is fetched over http(s), as a browser would. Relative URLs can't be resolved, and the plot fails with an exception saying why.
@@ -218,7 +219,7 @@ Both work for Vega, Vega-Lite and ECharts plots. Nothing extra needs installing:
 
 ## Your own target
 
-A target is an implementation of `viz.PlotTarget`, or of `viz.UnitTarget` if it returns nothing. It receives the finished spec and the charting library it is for. It can also wrap an existing target:
+A target is an implementation of `viz.PlotTarget`, or of `viz.UnitTarget` if it returns nothing. It receives the finished spec and the charting library it is for. For `ChartLibrary.Mermaid` the spec is a `ujson.Str` holding the diagram's text. It can also wrap an existing target:
 
 ```scala
 import io.github.quafadas.plots.SetupVega.{*, given}

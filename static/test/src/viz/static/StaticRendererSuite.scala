@@ -193,4 +193,11 @@ class StaticRendererSuite extends FunSuite:
     spec("data") = ujson.Obj("url" -> "data/cars.json")
     intercept[Exception](StaticTargets.png.show(spec, ChartLibrary.Vega))
   }
+
+  test("mermaid is refused with a reason") {
+    for target <- Seq(StaticTargets.svg, StaticTargets.png) do
+      val error = intercept[Exception](viz.Mermaid("graph TD; A-->B").plot(using target))
+      assert(error.getMessage.contains("Mermaid diagrams are not supported"), error.getMessage)
+    end for
+  }
 end StaticRendererSuite

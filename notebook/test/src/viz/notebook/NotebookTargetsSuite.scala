@@ -43,6 +43,20 @@ class NotebookTargetsSuite extends FunSuite:
     assertEquals(outputs.map(_.detailedData.keys.toList), Seq(List("image/svg+xml", "text/plain")))
   }
 
+  test("mermaid outputs: fenced markdown and the text") {
+    val text = "graph TD\n  A --> B"
+    val outputs = NotebookTargets.outputs(ujson.Str(text), ChartLibrary.Mermaid, NotebookOptions())
+    assertEquals(
+      outputs.map(_.detailedData.toList.map((mime, value) => mime -> value.asString)),
+      Seq(
+        List(
+          "text/markdown" -> Some(s"```mermaid\n$text\n```"),
+          "text/plain" -> Some(text)
+        )
+      )
+    )
+  }
+
   test("a failed static render still publishes the interactive plot") {
     val spec = ujson.copy(liteBar)
     spec("data") = ujson.Obj("url" -> "data/cars.json")

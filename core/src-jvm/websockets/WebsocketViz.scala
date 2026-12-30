@@ -16,6 +16,7 @@ import scalatags.Text.all.*
 import java.awt.Desktop
 import org.jsoup.Connection.Request
 import io.undertow.Undertow
+import viz.MermaidJs
 
 implicit val ec: scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
 
@@ -76,7 +77,8 @@ trait WebsocketVizServer(portIn: Int) extends cask.MainRoutes:
 
   protected val supportedChartTypes = Map(
     "vega" -> vegaView,
-    "echarts" -> eChartsView
+    "echarts" -> eChartsView,
+    "mermaid" -> mermaidView
   )
 
   protected def autoReloadPageOnChart(watchId: String = "") =
@@ -124,6 +126,23 @@ trait WebsocketVizServer(portIn: Int) extends cask.MainRoutes:
         |chart.setOption(spec);
       """.stripMargin)
     )
+
+  // The script is loaded here rather than in the head, as it is several MB that other charts don't need.
+  protected def mermaidView(chartId: String, spec: String) =
+    div(
+      span(`class` := "spec", display := "none", spec),
+      div(`class` := "chart"),
+      script(src := MermaidJs.scriptUrl),
+      script(
+        raw(
+          MermaidJs.render(
+            "JSON.parse(document.querySelector('.spec').textContent)",
+            "document.querySelector('.chart')"
+          )
+        )
+      )
+    )
+  end mermaidView
 
   @cask.get("/")
   def home() =
