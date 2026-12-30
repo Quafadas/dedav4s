@@ -43,18 +43,22 @@ class NotebookTargetsSuite extends FunSuite:
     assertEquals(outputs.map(_.detailedData.keys.toList), Seq(List("image/svg+xml", "text/plain")))
   }
 
-  test("mermaid outputs: fenced markdown and the text") {
+  test("mermaid outputs: svg and the text, or fenced markdown when there is no svg") {
+    def outputs(text: String, options: NotebookOptions) =
+      NotebookTargets
+        .outputs(ujson.Str(text), ChartLibrary.Mermaid, options)
+        .map(_.detailedData.toList.map((mime, value) => mime -> value.asString.get))
+    def markdown(text: String) = Seq(List("text/markdown" -> s"```mermaid\n$text\n```", "text/plain" -> text))
+
     val text = "graph TD\n  A --> B"
-    val outputs = NotebookTargets.outputs(ujson.Str(text), ChartLibrary.Mermaid, NotebookOptions())
-    assertEquals(
-      outputs.map(_.detailedData.toList.map((mime, value) => mime -> value.asString)),
-      Seq(
-        List(
-          "text/markdown" -> Some(s"```mermaid\n$text\n```"),
-          "text/plain" -> Some(text)
-        )
-      )
-    )
+    val Seq(List((mime, svg), plain)) = outputs(text, NotebookOptions()): @unchecked
+    assertEquals(mime, "image/svg+xml")
+    assert(svg.startsWith("<svg"), svg.take(100))
+    assertEquals(plain, "text/plain" -> text)
+
+    assertEquals(outputs(text, NotebookOptions(staticSvg = false)), markdown(text))
+    val invalid = "graph TD\n  A --> --> B"
+    assertEquals(outputs(invalid, NotebookOptions()), markdown(invalid))
   }
 
   test("a failed static render still publishes the interactive plot") {

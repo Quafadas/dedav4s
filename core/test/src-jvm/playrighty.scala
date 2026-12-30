@@ -165,7 +165,7 @@ class PlaywrightTest extends munit.FunSuite:
     assertDiagramDrawn()
   }
 
-  test("mermaid labels longer than mermaid's default 200 pixels stay on one line") {
+  test("mermaid formulas stay on one line") {
     import viz.PlotTargets.tempHtmlFile
     val formula = "f(x) = a * x^3 + b * x^2 + c * x + d"
     navigateTo(Mermaid(s"""graph TD\n  A["x"] --> B["$formula"]""").plot, page)

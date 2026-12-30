@@ -3,9 +3,9 @@ package viz
 /** The browser side of Mermaid, shared by the HTML file targets and the websocket server. */
 private[viz] object MermaidJs:
 
-  val scriptUrl = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js"
+  val scriptUrl = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js"
 
-  /** Pixels at which flowchart labels wrap. Mermaid's default, 200, splits formulas awkwardly. */
+  /** Pixels at which flowchart labels wrap. Mermaid's default is narrower, and splits formulas awkwardly. */
   val wrappingWidth = 600
 
   /** JS that draws a diagram, or shows Mermaid's error message if the text doesn't parse.
