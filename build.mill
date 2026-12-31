@@ -47,7 +47,7 @@ object Config:
   val jsvg = "2.2.1"
 
   val scalaVersion = "3.9.0"
-  val scalaJSVersion = "1.22.0"
+  val scalaJSVersion = "1.23.0"
 end Config
 
 trait Common extends ScalaModule with ScalafmtModule:
