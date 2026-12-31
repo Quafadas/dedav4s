@@ -40,7 +40,7 @@ object Config:
 
   val laminar = mvn"com.raquo::laminar::17.2.1"
 
-  val mdocVersion = "2.9.3"
+  val mdocVersion = "2.10.0"
 
   val almondKernelApi = mvn"sh.almond::scala-kernel-api:0.16.0".exclude(("com.github.jupyter", "jvm-repr"))
   val graalJs = "25.0.5.1"
