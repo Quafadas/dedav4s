@@ -100,7 +100,7 @@ object `package` extends Module with build.CommonJs with build.PublishModule:
       // on this JVM test classpath stop munit from running any tests. The tests drive the linked app in a browser.
       override def mvnDeps = super.mvnDeps() ++
         Seq(
-          mvn"org.typelevel::munit-cats-effect::2.2.0",
+          mvn"org.typelevel::munit-cats-effect::2.2.1",
           mvn"io.github.quafadas::sjsls:0.14.23",
           mvn"com.microsoft.playwright:playwright:${Config.playwright}",
           mvn"com.microsoft.playwright:driver-bundle:${Config.playwright}",
