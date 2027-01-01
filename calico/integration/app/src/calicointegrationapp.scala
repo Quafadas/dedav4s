@@ -19,6 +19,9 @@ object CalicoIntegrationApp extends IOWebApp:
     SignallingRef[IO].of(0).toResource.flatMap { renders =>
       div(
         h1("Calico Viz"),
+        // With the optional arguments left out
+        div(idAttr := "chart-defaults", CalicoViz.viewEmbed(spec).map(_._1)),
+        div(idAttr := "chart-own-div", CalicoViz.viewEmbed(spec, Some(div(()))).map(_._1)),
         button("Re-render", onClick --> (_.foreach(_ => renders.update(_ + 1)))),
         // Each render embeds a new chart and releases the previous one, like a chart that follows changing data.
         renders.map { n =>
