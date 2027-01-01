@@ -29,8 +29,7 @@ class CalicoPwTest extends CatsEffectSuite:
         openBrowserAt = "/",
         preventBrowserOpen = true,
         buildTool = NoBuildTool(),
-        outDir = Some(BuildInfo.pathToJS),
-        millModuleName = Some("calico.integration.app")
+        outDir = Some(BuildInfo.pathToJS)
       )
       LiveServer
         .main(lsc)

@@ -11,6 +11,8 @@ object `package` extends Module with SiteJSModule:
   override def moduleDeps = Seq(build.core.js, build.laminar, build.calico)
   override def scalaVersion = build.core.js.scalaVersion
   override def scalaJSVersion = build.core.js.scalaJSVersion
+  // The mdoc worker links with our Scala.js version, so it must be new enough for it. millSite's default isn't.
+  override def mdocVersion = Task(build.Config.mdocVersion)
   override def moduleKind = ModuleKind.ESModule
 
   override def enableBsp = false

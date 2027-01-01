@@ -38,8 +38,7 @@ class PwTest extends CatsEffectSuite:
         openBrowserAt = "/",
         preventBrowserOpen = true,
         buildTool = NoBuildTool(),
-        outDir = Some(BuildInfo.pathToJS),
-        millModuleName = Some("laminar.integration.app")
+        outDir = Some(BuildInfo.pathToJS)
       )
       println(lsc)
       LiveServer
