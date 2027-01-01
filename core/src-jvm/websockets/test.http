@@ -1,4 +1,4 @@
-POST https://8080-quafadas-dedav4s-7mbx3svvhpv.ws-eu34.gitpod.io:443/viz HTTP/1.1
+POST http://localhost:8085/viz/vega-lite/test HTTP/1.1
 content-type: application/json
 
 {

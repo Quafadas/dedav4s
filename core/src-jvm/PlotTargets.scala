@@ -5,7 +5,6 @@ import java.net.URLEncoder
 import almond.api.JupyterApi
 import almond.api.JupyterAPIHolder.value
 import viz.websockets.WebsocketVizServer
-import viz.websockets.WebsocketGitPodServer
 import os.Path
 
 implicit val ec: scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
@@ -282,19 +281,6 @@ object PlotTargets extends SharedTargets:
 
   inline def DEFAULT_WEBSOCKET_SERVER_PORT = 8085
   given websocket: UnitTarget = publishToPort(using DEFAULT_WEBSOCKET_SERVER_PORT)
-
-  // given gitpod: UnitTarget = new UnitTarget:
-  //   override def show(spec: String, lib: ChartLibrary): Unit =
-  //     if WebsocketGitPodServer.firstTime then
-  //       println(s"starting local server on $port")
-  //       println(s"Open a browser at https://${WebsocketGitPodServer.port}-${WebsocketGitPodServer.gitpod_address}")
-  //       println(
-  //         "Your plot request was ignored because it appeared to be the first one and we needed to start a webserver. Try it again..."
-  //       )
-  //     else requests.post(s"${WebsocketGitPodServer.gitpod_postTo}", data = spec)
-  //     end if
-  //     ()
-  //   end show
 
   given tempFileSpec: PlotTarget = new TempFileTarget(Txt):
     def show(spec: ujson.Value, lib: ChartLibrary): viz.VizReturn =
