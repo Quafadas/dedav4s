@@ -25,7 +25,7 @@ end SetupVegaBrowser
   * terminal:
   *
   * {{{
-  * cs launch io.github.quafadas:dedav4s_3:0.10.0 -M viz.websockets.serve -- 8085
+  * cs launch io.github.quafadas:dedav4s_3:<version> -M viz.websockets.serve -- 8085
   * }}}
   *
   * After the server is running, visualizations will be displayed at http://localhost:8085 and are updated via a

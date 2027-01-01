@@ -49,7 +49,10 @@ jobs:
 
       - if: matrix.project == 'jvm'
         name: playwright
-        run: cs launch com.microsoft.playwright:playwright:1.62.0 -M "com.microsoft.playwright.CLI" -- install --only-shell
+        # Same version as the tests use, so the browser it installs is the one they launch
+        run: |
+          version=$(sed -n 's/.*val playwright = "\(.*\)"/\1/p' build.mill)
+          cs launch "com.microsoft.playwright:playwright:$version" -M "com.microsoft.playwright.CLI" -- install --only-shell
       - name: Compile
         run: ./mill core.${{matrix.project}}.compile
       - name: test
@@ -96,6 +99,19 @@ jobs:
           MILL_PGP_SECRET_BASE64: ${{ secrets.PGP_SECRET }}
           MILL_SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
           MILL_SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+      # Publishing succeeds once the upload is accepted, which doesn't mean Central goes on to release it.
+      - name: Wait for the release to appear on Maven Central
+        timeout-minutes: 60
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for artifact in dedav4s_3 dedav4s_sjs1_3 dedav4s_static_3 dedav4s_notebook_3 dedav4s_laminar_sjs1_3 dedav4s_calico_sjs1_3; do
+            url="https://repo1.maven.org/maven2/io/github/quafadas/$artifact/$version/$artifact-$version.pom"
+            until curl -sfI --max-time 30 -o /dev/null "$url"; do
+              echo "waiting for $artifact $version (if it never appears, see https://central.sonatype.com/publishing/deployments)"
+              sleep 30
+            done
+            echo "$artifact $version is on Maven Central"
+          done
 
   # Check that we can _generate_ the docs, but don't run upload / pages actions to actually deploy them for pull requests.
   site_pr_check:
