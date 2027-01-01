@@ -48,8 +48,14 @@ class CalicoPwTest extends CatsEffectSuite:
     page = browser.newPage()
   end beforeAll
 
-  def chartRendered(n: Int): Unit =
-    page.locator(s"#chart-$n g.mark-rect.role-mark path").first().waitFor()
+  def chartRendered(id: String): Unit =
+    page.locator(s"#chart-$id g.mark-rect.role-mark path").first().waitFor()
+
+  test("the div and the embed options are optional") {
+    page.setViewportSize(1920, 1080)
+    chartRendered("defaults")
+    chartRendered("own-div")
+  }
 
   /** Counts the listeners of `eventType` registered on a global object ("window" or "document"), using the Chrome
     * DevTools protocol.
@@ -74,23 +80,26 @@ class CalicoPwTest extends CatsEffectSuite:
 
   test("re-rendering a chart does not leak window:resize or document click listeners") {
     page.setViewportSize(1920, 1080)
-    chartRendered(0)
-    val withOneChart = chartListenerCounts
-    assert(withOneChart._1 > 0, "expected the chart sized to its div to listen for window:resize")
+    // These stay on the page, so their listeners must be there before the first count
+    chartRendered("defaults")
+    chartRendered("own-div")
+    chartRendered("0")
+    val atFirst = chartListenerCounts
+    assert(atFirst._1 > 0, "expected the chart sized to its div to listen for window:resize")
 
     for n <- 1 to 5 do
       page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName("Re-render")).click()
-      chartRendered(n)
+      chartRendered(n.toString)
     end for
 
     // Old charts are released on a cats-effect fiber after the new one is swapped in, so allow them a moment.
     val deadline = System.currentTimeMillis() + 5000
     var counts = chartListenerCounts
-    while counts != withOneChart && System.currentTimeMillis() < deadline do
+    while counts != atFirst && System.currentTimeMillis() < deadline do
       page.waitForTimeout(100)
       counts = chartListenerCounts
     end while
-    assertEquals(counts, withOneChart)
+    assertEquals(counts, atFirst)
   }
 
   override def afterAll(): Unit =

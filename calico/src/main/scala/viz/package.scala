@@ -3,6 +3,7 @@ package viz
 import scala.scalajs.js
 
 import scalajs.js.JSON
+import calico.html.io.{*, given}
 import cats.effect.*
 import fs2.dom.*
 
@@ -46,61 +47,26 @@ object CalicoViz:
   ): Resource[IO, (HtmlDivElement[IO], IO[VegaView])] =
 
     val specObj = JSON.parse(chart).asInstanceOf[js.Object]
-    val tmp = (inDivOpt, embedOpt) match
-      case (Some(thisDiv), Some(opts)) =>
-        thisDiv.flatMap { (d: HtmlDivElement[IO]) =>
-          val embedChart = IO {
-            val dCheat = d.asInstanceOf[org.scalajs.dom.html.Div]
-            dCheat.style.height = "40vmin"
-            dCheat.style.width = "40vmin"
-            viz.vega.facades.embed(dCheat, specObj, opts)
-          }
-          // On release, finalize the view: this removes vega's listeners and timers (e.g. the window:resize listener
-          // that width: "container" compiles to) and vega-embed's document click listener for the actions menu. Waits
-          // for an embed that is still in flight. A failed embed has nothing to finalize.
-          def finalizeChart(p: js.Promise[EmbedResult]) =
-            IO.fromPromise(IO(p)).flatMap(er => IO(er.finalize())).voidError
-          Resource
-            .make(embedChart)(finalizeChart)
-            .map(p => (d, IO.fromPromise(IO(p)).map(_.view)))
-        }
-      // case (Some(thisDiv), None) => ???
-      // This case doesn't work
-      // thisDiv.flatMap { (d: HtmlDivElement[IO]) =>
-      //   val dCheat = d.asInstanceOf[org.scalajs.dom.html.Div]
-      //   dCheat.style.height = "40vmin"
-      //   dCheat.style.width = "40vmin"
-      //   val p: js.Promise[EmbedResult] = viz.vega.facades.VegaEmbed(d.asInstanceOf[org.scalajs.dom.html.Div], specObj, opts)
-      //   val pIop = IO.fromPromise[EmbedResult](IO(p)).toResource
-      //   pIop.map(_.view).map((d, _))
-      // }
-      case _ => ???
-      // case (Some(thisDiv), None) =>
-      //   val specObj = JSON.parse(chart.spec).asInstanceOf[js.Object]
-      //   val p: js.Promise[EmbedResult] = viz.vega.facades.VegaEmbed(thisDiv.ref, specObj, EmbedOptions)
-      //   (thisDiv, p)
-      // case (None, Some(opts)) =>
-      //   val newDiv = div(
-      //     width := "40vmin",
-      //     height := "40vmin"
-      //   )
-      //   val p: js.Promise[EmbedResult] = viz.vega.facades.VegaEmbed(newDiv.ref, specObj, opts)
-      //   (newDiv, p)
-      // case (None, None) =>
-      //   val newDiv = div(
-      //     width := "40vmin",
-      //     height := "40vmin"
-      //   )
-      //   val p: js.Promise[EmbedResult] = viz.vega.facades.VegaEmbed(newDiv.ref, specObj, EmbedOptions)
-      //   (newDiv, p)
-    tmp
+    val opts = embedOpt.getOrElse(EmbedOptions())
+    val chartDiv: Resource[IO, HtmlDivElement[IO]] = inDivOpt.getOrElse(div(()))
 
-    // val viewSignal: IO[Option[VegaView]] = IO.fromPromise(embedResult).map(in => in.map(_.view))
-    // // val viewSignal: Signal[Option[VegaView]] = Signal.fromValue(None)
-
-    // (embeddedIn, viewSignal)
+    chartDiv.flatMap { (d: HtmlDivElement[IO]) =>
+      val embedChart = IO {
+        val dCheat = d.asInstanceOf[org.scalajs.dom.html.Div]
+        dCheat.style.height = "40vmin"
+        dCheat.style.width = "40vmin"
+        viz.vega.facades.embed(dCheat, specObj, opts)
+      }
+      // On release, finalize the view: this removes vega's listeners and timers (e.g. the window:resize listener
+      // that width: "container" compiles to) and vega-embed's document click listener for the actions menu. Waits
+      // for an embed that is still in flight. A failed embed has nothing to finalize.
+      def finalizeChart(p: js.Promise[EmbedResult]) =
+        IO.fromPromise(IO(p)).flatMap(er => IO(er.finalize())).voidError
+      Resource
+        .make(embedChart)(finalizeChart)
+        .map(p => (d, IO.fromPromise(IO(p)).map(_.view)))
+    }
   end viewEmbed
-  // end viewEmbed
 
   /** Embed a chart in a div. This method is a good choice if you are not at all worried about performance (mostly you
     * won't be), you want to get started quickly, and you want things to "just work".

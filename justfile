@@ -13,4 +13,4 @@ installJust:
   sudo apt install just
 
 setupPlaywright:
-  cs launch com.microsoft.playwright:playwright:1.51.0 -M "com.microsoft.playwright.CLI" -- install --with-deps
+  cs launch "com.microsoft.playwright:playwright:$(sed -n 's/.*val playwright = "\(.*\)"/\1/p' build.mill)" -M "com.microsoft.playwright.CLI" -- install --with-deps
